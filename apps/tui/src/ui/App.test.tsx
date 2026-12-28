@@ -162,6 +162,20 @@ test("the model picker applies to the next thread, then to the open one", async 
   await app.shows("storefront · Sonnet");
 });
 
+test("a provider without models gets a placeholder that explains itself and changes nothing", async () => {
+  const app = await start();
+  await app.send("/model");
+  // The fake server has Codex models, so only the other two need a placeholder.
+  const picker = await app.shows("Gemini models");
+  expect(picker).toContain("Grok models");
+  expect(picker).not.toContain("GPT models");
+  await app.keys.typeText("grok");
+  await app.until((frame) => !frame.includes("Gemini models"));
+  app.keys.pressEnter();
+  await app.shows("Grok is not set up yet.");
+  expect(await app.screen()).toContain("storefront · Opus");
+});
+
 test("escape interrupts a running turn, but only closes an open popup", async () => {
   const app = await start();
   await app.send("hang");

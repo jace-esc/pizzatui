@@ -9,6 +9,8 @@ export interface PickerRow {
   readonly label: string;
   readonly detail: string;
   readonly tint?: (typeof color)[keyof typeof color];
+  /** Dims the row. It can still be picked, to explain why it is not available. */
+  readonly dim?: boolean;
   readonly onPick: () => void;
 }
 
@@ -110,7 +112,7 @@ export function Picker(props: {
               {active ? "❯" : " "}
             </text>
             <text
-              fg={active ? color.accent : color.text}
+              fg={active ? color.accent : line.row.dim ? color.muted : color.text}
               wrapMode="none"
               truncate
               flexGrow={1}

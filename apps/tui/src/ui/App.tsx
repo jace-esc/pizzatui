@@ -361,7 +361,13 @@ export function App({
           initialFilter={panel.filter}
           maxRows={listRows}
           onClose={closePanel}
-          rows={modelRows(models, model, pickModel)}
+          rows={modelRows(models, model, pickModel, ({ name, agent }) => {
+            closePanel();
+            setFlash({
+              level: "info",
+              text: `${name} is not set up yet. Turn on ${agent} in a T3 Code app under Settings → Providers, and its models will appear here.`,
+            });
+          })}
         />
       ) : null}
       {panel?.kind === "project" ? (

@@ -43,19 +43,48 @@ export function threadRows(
 export const sameModel = (a: ModelChoice | null, b: ModelChoice | null) =>
   a?.providerId === b?.providerId && a?.model === b?.model;
 
+export interface ProviderPlaceholder {
+  readonly providerId: string;
+  readonly name: string;
+  readonly label: string;
+  /** The name to look for in T3 Code's provider settings. */
+  readonly agent: string;
+}
+
+/** Shown until the server offers models from the provider with this id. */
+const PLACEHOLDERS: ReadonlyArray<ProviderPlaceholder> = [
+  { providerId: "codex", name: "OpenAI", label: "GPT models", agent: "Codex" },
+  // T3 Code kept the older provider id when Grok Build took over from Cursor.
+  { providerId: "cursor", name: "Grok", label: "Grok models", agent: "Grok Build" },
+  { providerId: "antigravity", name: "Gemini", label: "Gemini models", agent: "Antigravity" },
+];
+
 export function modelRows(
   models: ReadonlyArray<ModelChoice>,
   current: ModelChoice | null,
   onPick: (model: ModelChoice) => void,
+  onPickPlaceholder: (placeholder: ProviderPlaceholder) => void,
 ): PickerRow[] {
   const groups = Map.groupBy(models, (model) => model.providerId);
-  return [...groups.values()].flat().map((model) => ({
+  const rows: PickerRow[] = [...groups.values()].flat().map((model) => ({
     key: `${model.providerId}/${model.model}`,
     group: sanitizeLine(model.providerLabel),
     label: sanitizeLine(model.label),
     detail: sameModel(model, current) ? "current" : "",
     onPick: () => onPick(model),
   }));
+  const placeholders = PLACEHOLDERS.filter(({ providerId }) => !groups.has(providerId));
+  return [
+    ...rows,
+    ...placeholders.map((placeholder) => ({
+      key: `placeholder:${placeholder.providerId}`,
+      group: placeholder.name,
+      label: placeholder.label,
+      detail: "not set up",
+      dim: true,
+      onPick: () => onPickPlaceholder(placeholder),
+    })),
+  ];
 }
 
 export function projectRows(
