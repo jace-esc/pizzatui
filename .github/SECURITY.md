@@ -1,8 +1,10 @@
 # Security policy
 
-Report security vulnerabilities affecting T3 Code or T3 Tools-operated infrastructure to
-[security@t3.codes](mailto:security@t3.codes). Please do not disclose them publicly until we have had
-a reasonable opportunity to investigate and remediate them.
+pizzaTUI is an unofficial fork of T3 Code. It is not affiliated with or supported by T3 Tools, Inc.
 
-See the [full security policy](https://t3.codes/security-policy) for reporting details, scope,
-and safe harbor terms for good-faith research.
+Report a vulnerability in pizzaTUI privately through GitHub: open
+[a new security advisory](https://github.com/jace-esc/pizzatui/security/advisories/new)
+(Security tab, "Report a vulnerability"). Please do not open a public issue for it.
+
+Include the output of `pizza --version`, what an attacker can do, and the steps to reproduce it.
+Only the latest release gets fixes.

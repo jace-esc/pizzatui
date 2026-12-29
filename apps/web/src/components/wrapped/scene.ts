@@ -14,7 +14,7 @@ export interface Mark {
   }>;
 }
 
-/* The T sits on y=93 and is 56 tall; the 3 overshoots that box slightly, as a round glyph should. */
+/* The slice is measured as 56 tall, so its rounded tip overshoots that box slightly. */
 export const T3_MARK: Mark = {
   x: 15.5309,
   y: 37,

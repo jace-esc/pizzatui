@@ -1,3 +1,5 @@
+<img src="./assets/pizza/logo.png" width="96" height="96" alt="pizzaTUI logo: a slice of pizza" />
+
 # pizzaTUI
 
 An unofficial, full-screen terminal client for [T3 Code](https://github.com/pingdotgg/t3code) servers. Chat with the coding agents you already have installed and signed in to, without leaving your terminal.
@@ -51,7 +53,7 @@ bun src/ui/demo.tsx
 
 ## Where things are
 
-The terminal client is in [`apps/tui`](./apps/tui). Almost everything else comes from T3 Code and is kept so that upstream updates can be merged. The T3 Code apps, names and logos in this repository belong to T3 Tools, Inc.; see its [trademark policy](./TRADEMARK.md).
+The terminal client is in [`apps/tui`](./apps/tui). Almost everything else comes from T3 Code and is kept so that upstream updates can be merged. T3 Code's logos have been replaced here. The T3 Code name belongs to T3 Tools, Inc.; see its [trademark policy](./TRADEMARK.md).
 
 ## License
 
