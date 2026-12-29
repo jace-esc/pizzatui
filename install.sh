@@ -62,7 +62,7 @@ main() {
   done
   echo
   [ -n "$found" ] ||
-    echo "You also need a coding agent, such as Claude Code: https://claude.com/claude-code"
+    echo "Then type /login in it to set up Claude, OpenAI, Grok or Gemini."
   case ":$PATH:" in
     *":$bin_dir:"*) echo "Ready. Open a project folder and run: pizza" ;;
     *) echo "Add $bin_dir to your PATH, then open a project folder and run: pizza" ;;

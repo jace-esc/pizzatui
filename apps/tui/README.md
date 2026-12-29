@@ -8,7 +8,7 @@ pizzaTUI is an unofficial fork based on the T3 Code source code. It is not affil
 
 ## Run from source
 
-You need [Bun](https://bun.sh) 1.3.14 or later, Node.js with `npx`, and at least one supported coding agent.
+You need [Bun](https://bun.sh) 1.3.14 or later, and Node.js with `npx`. Type `/login` in the app to set up an agent.
 
 ```sh
 npx pnpm@12.26.0 install --filter 'pizzatui...' --ignore-scripts

@@ -28,8 +28,15 @@ async function start(backend = new FakeBackend({ stepMs: 0 }), cwd = "/work/stor
     copied.push(text);
     return copy.result;
   };
+  const opened: string[] = [];
   createRoot(setup.renderer).render(
-    <App backend={backend} cwd={cwd} onQuit={() => quits++} copyText={copyText} />,
+    <App
+      backend={backend}
+      cwd={cwd}
+      onQuit={() => quits++}
+      copyText={copyText}
+      openPage={(url) => opened.push(url)}
+    />,
   );
   cleanup = async () => {
     await backend.dispose();
@@ -67,6 +74,7 @@ async function start(backend = new FakeBackend({ stepMs: 0 }), cwd = "/work/stor
   };
   return {
     backend,
+    opened,
     keys: setup.mockInput,
     mouse: setup.mockMouse,
     screen,
@@ -197,18 +205,72 @@ test("the model picker applies to the next thread, then to the open one", async 
   await app.shows("storefront · Sonnet");
 });
 
-test("a provider without models gets a placeholder that explains itself and changes nothing", async () => {
+test("an agent without models can be installed and signed in from the model picker", async () => {
   const app = await start();
-  await app.send("/model");
-  // The fake server has Codex models, so only the other two need a placeholder.
-  const picker = await app.shows("Gemini models");
-  expect(picker).toContain("Grok models");
-  expect(picker).not.toContain("GPT models");
-  await app.keys.typeText("grok");
-  await app.until((frame) => !frame.includes("Gemini models"));
+  app.backend.update({
+    models: app.backend.getState().models.filter(({ providerId }) => providerId !== "codex"),
+  });
+  await app.send("/model openai");
+  await app.shows("❯ Set up OpenAI (Codex)");
   app.keys.pressEnter();
-  await app.shows("Grok is not set up yet.");
+  await app.shows("Codex is not installed yet.");
+  app.keys.pressEnter();
+  await app.shows("❯ 1. Browser account");
+  app.keys.pressEnter();
+  await app.shows("Finish the sign-in in your browser.");
+  expect(app.opened).toEqual(["https://example.com/sign-in"]);
+  await app.backend.answerSignIn({});
+  await app.shows("Signed in to OpenAI (Codex)");
+  app.keys.pressEnter();
+  await app.shows("Model for the next conversation");
   expect(await app.screen()).toContain("storefront · Opus");
+});
+
+test("another device gets the link and a code, and leaving cancels the sign-in", async () => {
+  const app = await start();
+  await app.send("/login grok");
+  await app.shows("❯ Grok (Grok Build)");
+  app.keys.pressEnter();
+  await app.shows("❯ 1. Browser account");
+  await app.keys.typeText("1");
+  await app.shows("tab use another device");
+  app.keys.pressTab();
+  await app.shows("PIZZA-42");
+  expect(app.opened).toHaveLength(1);
+  expect(calls(app.backend, "signIn").map((call) => call[2])).toEqual([true, false]);
+  app.keys.pressCtrlC();
+  await app.shows("Ask for something");
+  expect(calls(app.backend, "closeSetup")).toHaveLength(1);
+});
+
+test("a typed or pasted key never shows on screen", async () => {
+  const app = await start();
+  await app.send("/login grok");
+  await app.shows("❯ Grok (Grok Build)");
+  app.keys.pressEnter();
+  await app.shows("2. API key");
+  await app.keys.typeText("2");
+  await app.shows("It stays hidden.");
+  await app.keys.typeText("sk-to");
+  await app.keys.pasteBracketedText("psecret\n");
+  const frame = await app.shows("12 characters");
+  expect(frame).not.toMatch(/sk-|secret/);
+  app.keys.pressEnter();
+  await app.shows("Signed in to Grok (Grok Build)");
+  expect(calls(app.backend, "answerSignIn")[0]?.[1]).toEqual({ key: "sk-topsecret" });
+});
+
+test("signing out asks first and lists only agents that can be signed in", async () => {
+  const app = await start();
+  await app.send("/logout");
+  expect(await app.shows("❯ Claude")).not.toContain("Grok");
+  app.keys.pressEnter();
+  await app.shows("Sign out of Claude?");
+  expect(calls(app.backend, "signOut")).toHaveLength(0);
+  app.keys.pressEnter();
+  await app.shows("Signed out of Claude.");
+  await app.send("/logout");
+  await app.shows("No agent is signed in.");
 });
 
 test("escape interrupts a running turn, but only closes an open popup", async () => {

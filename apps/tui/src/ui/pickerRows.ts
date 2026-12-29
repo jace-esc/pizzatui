@@ -1,4 +1,4 @@
-import type { ModelChoice, ProjectSummary, ThreadSummary } from "../backend/types.ts";
+import type { AgentAccount, ModelChoice, ProjectSummary, ThreadSummary } from "../backend/types.ts";
 import { formatAge } from "./format.ts";
 import type { PickerRow } from "./Picker.tsx";
 import { sanitizeLine } from "./sanitize.ts";
@@ -43,27 +43,42 @@ export function threadRows(
 export const sameModel = (a: ModelChoice | null, b: ModelChoice | null) =>
   a?.providerId === b?.providerId && a?.model === b?.model;
 
-export interface ProviderPlaceholder {
-  readonly providerId: string;
-  readonly name: string;
-  readonly label: string;
-  /** The name to look for in T3 Code's provider settings. */
-  readonly agent: string;
-}
+const ACCOUNT_STEP = {
+  off: "not set up",
+  checking: "checking…",
+  install: "not installed",
+  "signed-out": "not signed in",
+  unsure: "may need sign-in",
+  "signed-in": "signed in",
+  unavailable: "not available",
+} satisfies Record<AgentAccount["step"], string>;
 
-/** Shown until the server offers models from the provider with this id. */
-const PLACEHOLDERS: ReadonlyArray<ProviderPlaceholder> = [
-  { providerId: "codex", name: "OpenAI", label: "GPT models", agent: "Codex" },
-  // T3 Code kept the older provider id when Grok Build took over from Cursor.
-  { providerId: "cursor", name: "Grok", label: "Grok models", agent: "Grok Build" },
-  { providerId: "antigravity", name: "Gemini", label: "Gemini models", agent: "Antigravity" },
-];
+export const accountName = ({ name, agent }: AgentAccount) =>
+  sanitizeLine(name === agent ? name : `${name} (${agent})`);
+
+export const accountRows = (
+  accounts: ReadonlyArray<AgentAccount>,
+  onPick: (account: AgentAccount) => void,
+): PickerRow[] =>
+  accounts.map((account) => ({
+    key: account.providerId,
+    label: accountName(account),
+    detail:
+      account.step === "signed-in" && account.account
+        ? `signed in · ${sanitizeLine(account.account)}`
+        : ACCOUNT_STEP[account.step],
+    onPick: () => onPick(account),
+  }));
+
+/** Agents there is something to sign out of. One that is unsure may well be signed in. */
+export const canSignOut = ({ step }: AgentAccount) => step === "signed-in" || step === "unsure";
 
 export function modelRows(
   models: ReadonlyArray<ModelChoice>,
   current: ModelChoice | null,
   onPick: (model: ModelChoice) => void,
-  onPickPlaceholder: (placeholder: ProviderPlaceholder) => void,
+  accounts: ReadonlyArray<AgentAccount>,
+  onSetUp: (account: AgentAccount) => void,
 ): PickerRow[] {
   const groups = Map.groupBy(models, (model) => model.providerId);
   const rows: PickerRow[] = [...groups.values()].flat().map((model) => ({
@@ -73,17 +88,18 @@ export function modelRows(
     detail: sameModel(model, current) ? "current" : "",
     onPick: () => onPick(model),
   }));
-  const placeholders = PLACEHOLDERS.filter(({ providerId }) => !groups.has(providerId));
   return [
     ...rows,
-    ...placeholders.map((placeholder) => ({
-      key: `placeholder:${placeholder.providerId}`,
-      group: placeholder.name,
-      label: placeholder.label,
-      detail: "not set up",
-      dim: true,
-      onPick: () => onPickPlaceholder(placeholder),
-    })),
+    ...accounts
+      .filter(({ providerId }) => !groups.has(providerId))
+      .map((account) => ({
+        key: `account:${account.providerId}`,
+        group: sanitizeLine(account.name),
+        label: `Set up ${accountName(account)}`,
+        detail: ACCOUNT_STEP[account.step],
+        dim: true,
+        onPick: () => onSetUp(account),
+      })),
   ];
 }
 

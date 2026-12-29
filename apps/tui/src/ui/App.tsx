@@ -7,15 +7,23 @@ import {
   useTerminalDimensions,
 } from "@opentui/react";
 import { useRef, useState } from "react";
-import type { ApprovalDecision, Backend, ModelChoice, ThreadSummary } from "../backend/types.ts";
+import type {
+  AgentAccount,
+  ApprovalDecision,
+  Backend,
+  ModelChoice,
+  ThreadSummary,
+} from "../backend/types.ts";
 import { ApprovalPrompt } from "./ApprovalPrompt.tsx";
+import { type OpenPage, systemOpenPage } from "./browser.ts";
 import { type CopyText, copyNotice, createCopyText, selectedText } from "./clipboard.ts";
 import type { Command, CommandName } from "./commands.ts";
 import { Composer } from "./Composer.tsx";
 import { errorText } from "./format.ts";
 import { HelpPanel } from "./HelpPanel.tsx";
+import { LoginPanel, LogoutPanel } from "./LoginPanel.tsx";
 import { Picker } from "./Picker.tsx";
-import { modelRows, projectRows, threadRows } from "./pickerRows.ts";
+import { accountRows, canSignOut, modelRows, projectRows, threadRows } from "./pickerRows.ts";
 import { projectForPath } from "./projects.ts";
 import { sanitize } from "./sanitize.ts";
 import { StatusLine } from "./StatusLine.tsx";
@@ -29,9 +37,15 @@ const QUIT_WINDOW_MS = 2000;
 const COPY_NOTICE_MS = 2000;
 
 const systemCopyText = createCopyText();
+const defaultOpenPage = systemOpenPage();
 
 type View = { kind: "new" } | { kind: "starting" } | { kind: "thread"; id: string };
-type Overlay = { kind: Exclude<CommandName, "new" | "quit">; filter: string };
+interface Overlay {
+  readonly kind: Exclude<CommandName, "new" | "quit">;
+  readonly filter: string;
+  /** The agent chosen in `/login` or `/logout`. */
+  readonly agent?: string;
+}
 interface Flash {
   readonly level: "info" | "error";
   readonly text: string;
@@ -49,12 +63,14 @@ export function App({
   onQuit,
   copyText = systemCopyText,
   welcomeTurn = 0,
+  openPage = defaultOpenPage,
 }: {
   backend: Backend;
   cwd: string;
   onQuit: () => void;
   copyText?: CopyText;
   welcomeTurn?: number;
+  openPage?: OpenPage | null;
 }) {
   const state = useBackendState(backend);
   const renderer = useRenderer();
@@ -66,6 +82,7 @@ export function App({
   const [nextModel, setNextModel] = useState<ModelChoice | null>(null);
   const [overlay, setOverlay] = useState<Overlay | null>(null);
   const [projectPromptClosed, setProjectPromptClosed] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const [flash, setFlash] = useState<Flash | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [showAll, setShowAll] = useState(false);
@@ -77,7 +94,7 @@ export function App({
   const quitArmedAt = useRef(0);
   const messageCount = useRef(0);
 
-  const { connection, projects, threads, models } = state;
+  const { connection, projects, threads, models, accounts, setup } = state;
   const thread =
     view.kind === "new" || (view.kind === "thread" && state.openThread?.id !== view.id)
       ? null
@@ -98,7 +115,10 @@ export function App({
 
   const mustPickProject =
     view.kind === "new" && !project && projects.length > 0 && !projectPromptClosed;
-  const panel = overlay ?? (mustPickProject ? ({ kind: "project", filter: "" } as const) : null);
+  const panel: Overlay | null =
+    overlay ?? (mustPickProject ? ({ kind: "project", filter: "" } satisfies Overlay) : null);
+
+  const agent = accounts.find((account) => account.providerId === panel?.agent);
 
   const fail = (error: unknown) => setFlash({ level: "error", text: sanitize(errorText(error)) });
   const refuse = (text: string) => {
@@ -113,6 +133,7 @@ export function App({
         : "Not connected, so nothing was sent. Your draft is kept.";
 
   const closePanel = () => {
+    backend.closeSetup();
     flushSync(() => {
       setOverlay(null);
       setProjectPromptClosed(true);
@@ -132,6 +153,28 @@ export function App({
   const openThread = (picked: ThreadSummary) => {
     setPickedProjectId(picked.projectId);
     goTo({ kind: "thread", id: picked.id });
+  };
+
+  const openLogin = ({ providerId }: AgentAccount) => {
+    if (offline()) {
+      closePanel();
+      return void refuse("Not connected, so you cannot sign in right now.");
+    }
+    setFlash(null);
+    flushSync(() => setOverlay({ kind: "login", filter: "", agent: providerId }));
+    backend.openSetup(providerId).catch(fail);
+  };
+
+  const signOut = async ({ providerId, name }: AgentAccount) => {
+    setSigningOut(true);
+    try {
+      await backend.signOut(providerId);
+      setFlash({ level: "info", text: `Signed out of ${sanitize(name)}.` });
+    } catch (error) {
+      fail(error);
+    }
+    setSigningOut(false);
+    setOverlay((shown) => (shown?.kind === "logout" ? null : shown));
   };
 
   const deliver = async (text: string, request: () => Promise<void>) => {
@@ -170,7 +213,7 @@ export function App({
       setOverlay({ kind: "project", filter: "" });
       return false;
     }
-    if (!model) return refuse("This server offers no models yet.");
+    if (!model) return refuse("No agent is signed in yet. Type /login to set one up.");
     setView({ kind: "starting" });
     void deliver(text, async () => {
       try {
@@ -272,9 +315,7 @@ export function App({
     key.preventDefault();
   });
 
-  // Mouse reporting takes the terminal's own selection away, so a finished drag copies instead.
-  useSelectionHandler((selection) => {
-    const text = selectedText(selection);
+  const copy = (text: string) => {
     if (!text) return;
     void copyText(text, (value) => renderer.copyToClipboardOSC52(value)).then((result) => {
       const notice: Flash = {
@@ -287,7 +328,10 @@ export function App({
         COPY_NOTICE_MS,
       ).unref();
     });
-  });
+  };
+
+  // Mouse reporting takes the terminal's own selection away, so a finished drag copies instead.
+  useSelectionHandler((selection) => copy(selectedText(selection)));
 
   const listRows = Math.max(3, Math.min(12, Math.floor(height / 2) - 4));
   const history = [...new Set([...userTexts, ...sent].reverse())].reverse();
@@ -337,6 +381,11 @@ export function App({
           }
         />
       ) : null}
+      {connection.phase === "connected" && accounts.length > 0 && models.length === 0 && !panel ? (
+        <text fg={color.warning} marginTop={1} paddingLeft={1} paddingRight={1} flexShrink={0}>
+          No agent is signed in yet. Type /login to set one up.
+        </text>
+      ) : null}
       {connection.phase === "disconnected" ? (
         <text fg={color.error} marginTop={1} paddingLeft={1} paddingRight={1} flexShrink={0}>
           {`Disconnected: ${sanitize(connection.reason)}`}
@@ -379,17 +428,58 @@ export function App({
       {panel?.kind === "model" ? (
         <Picker
           title={thread ? "Model" : "Model for the next conversation"}
-          empty="This server offers no models yet."
+          empty="No models yet. Type /login to set up an agent."
           initialFilter={panel.filter}
           maxRows={listRows}
           onClose={closePanel}
-          rows={modelRows(models, model, pickModel, ({ name, agent }) => {
+          rows={modelRows(models, model, pickModel, accounts, openLogin)}
+        />
+      ) : null}
+      {panel?.kind === "login" && !agent ? (
+        <Picker
+          title="Sign in to"
+          empty="This server has none of these agents."
+          initialFilter={panel.filter}
+          maxRows={listRows}
+          onClose={closePanel}
+          rows={accountRows(accounts, openLogin)}
+        />
+      ) : null}
+      {panel?.kind === "login" && agent && setup?.providerId === agent.providerId ? (
+        <LoginPanel
+          key={agent.providerId}
+          account={agent}
+          setup={setup}
+          openPage={openPage}
+          onInstall={() => void backend.installAgent()}
+          onSignIn={(method, sameMachine) => void backend.signIn(method, sameMachine)}
+          onAnswer={(values) => void backend.answerSignIn(values)}
+          onCopy={copy}
+          onChooseModel={() => {
             closePanel();
-            setFlash({
-              level: "info",
-              text: `${name} is not set up yet. Turn on ${agent} in a T3 Code app under Settings → Providers, and its models will appear here.`,
-            });
-          })}
+            setOverlay({ kind: "model", filter: "" });
+          }}
+          onClose={closePanel}
+        />
+      ) : null}
+      {panel?.kind === "logout" && !agent ? (
+        <Picker
+          title="Sign out of"
+          empty="No agent is signed in."
+          initialFilter={panel.filter}
+          maxRows={listRows}
+          onClose={closePanel}
+          rows={accountRows(accounts.filter(canSignOut), ({ providerId }) =>
+            flushSync(() => setOverlay({ kind: "logout", filter: "", agent: providerId })),
+          )}
+        />
+      ) : null}
+      {panel?.kind === "logout" && agent ? (
+        <LogoutPanel
+          account={agent}
+          busy={signingOut}
+          onConfirm={() => void signOut(agent)}
+          onClose={closePanel}
         />
       ) : null}
       {panel?.kind === "project" ? (

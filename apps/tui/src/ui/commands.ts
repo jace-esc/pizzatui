@@ -3,8 +3,10 @@ export const COMMANDS = [
   { name: "threads", alias: "resume", description: "Open an earlier conversation", filter: true },
   { name: "model", description: "Choose the model", filter: true },
   { name: "project", description: "Choose the project", filter: true },
+  { name: "login", description: "Sign in to Claude, OpenAI, Grok or Gemini", filter: true },
+  { name: "logout", description: "Sign out of an agent", filter: true },
   { name: "help", description: "Show commands and keys" },
-  { name: "quit", description: "Leave pizzatui" },
+  { name: "quit", description: "Leave pizzaTUI" },
 ] as const;
 
 export type Command = (typeof COMMANDS)[number];

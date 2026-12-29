@@ -33,6 +33,7 @@ import * as References from "effect/References";
 import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
+import { makeAccounts, toAccounts } from "./accounts.ts";
 import { type Client, errorMessage, openSession } from "./connection.ts";
 import {
   toApprovals,
@@ -100,6 +101,7 @@ export function createBackend(options: {
   const projectsOf = memoLast(toProjects);
   const threadsOf = memoLast(toThreads);
   const modelsOf = memoLast(toModels);
+  const accountsOf = memoLast(toAccounts);
   const rows = new WeakMap<OrchestrationV2TurnItem, TimelineItem | null>();
 
   const detailed = (item: OrchestrationV2TurnItem) => {
@@ -147,9 +149,10 @@ export function createBackend(options: {
     threads: shell === null ? [] : threadsOf(shell.threads),
     models: catalog === null ? [] : modelsOf(catalog),
     openThread: viewThread(),
+    accounts: catalog === null ? [] : accountsOf(catalog),
+    setup: accounts.view(),
   });
 
-  let state = view();
   let publishedAt = 0;
   let timer: ReturnType<typeof setTimeout> | null = null;
 
@@ -186,6 +189,9 @@ export function createBackend(options: {
     }
     throw new Error(errorMessage(exit.cause));
   };
+
+  const accounts = makeAccounts({ run, getCatalog: () => catalog, changed });
+  let state = view();
 
   const dispatch = async (command: OrchestrationV2Command) => {
     await run((client) => client[ORCHESTRATION_V2_WS_METHODS.dispatchCommand](command));
@@ -235,6 +241,7 @@ export function createBackend(options: {
           } else {
             return;
           }
+          accounts.catalogChanged();
           changed();
         }),
       ),
@@ -321,6 +328,7 @@ export function createBackend(options: {
         failures = 0;
       }),
       followSelectedThread(opened.client),
+      accounts.follow(opened.client),
     ]);
   }).pipe(Effect.scoped);
 
@@ -417,6 +425,12 @@ export function createBackend(options: {
         requestId: RuntimeRequestId.make(requestId),
         decision: toProviderDecision(projection, requestId, decision),
       }),
+    openSetup: accounts.open,
+    closeSetup: accounts.close,
+    installAgent: accounts.install,
+    signIn: accounts.signIn,
+    answerSignIn: accounts.answer,
+    signOut: accounts.signOut,
     dispose: async () => {
       disposed = true;
       if (timer !== null) clearTimeout(timer);

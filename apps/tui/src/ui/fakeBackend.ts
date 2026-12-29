@@ -1,4 +1,6 @@
 import type {
+  AgentAccount,
+  AgentSetup,
   ApprovalDecision,
   ApprovalRequest,
   Backend,
@@ -22,6 +24,24 @@ const MODELS: ReadonlyArray<ModelChoice> = [
   { providerId: "claudeAgent", providerLabel: "Claude", model: "opus", label: "Opus" },
   { providerId: "claudeAgent", providerLabel: "Claude", model: "sonnet", label: "Sonnet" },
   { providerId: "codex", providerLabel: "Codex", model: "gpt-codex", label: "GPT Codex" },
+];
+
+const ACCOUNTS: ReadonlyArray<AgentAccount> = (
+  [
+    ["claudeAgent", "Claude", "Claude", "signed-in"],
+    ["codex", "OpenAI", "Codex", "install"],
+    ["cursor", "Grok", "Grok Build", "off"],
+    ["antigravity", "Gemini", "Antigravity", "off"],
+  ] as const
+).map(([providerId, name, agent, step]) => ({
+  ...{ providerId, name, agent, step, message: null },
+  account: step === "signed-in" ? "demo@example.com" : null,
+  installNote: step === "install" ? "Runs the maker's installer." : null,
+}));
+
+const SIGN_IN_METHODS = [
+  { id: "browser", name: "Browser account", description: "Use your plan." },
+  { id: "key", name: "API key", description: null },
 ];
 
 const DIFF = `diff --git a/src/cart/total.ts b/src/cart/total.ts
@@ -109,6 +129,8 @@ export class FakeBackend implements Backend {
         summary("t-zsh", "p-dot", "Trim the zsh startup time", "idle", 60 * 24 * 9),
       ],
       openThread: null,
+      accounts: ACCOUNTS,
+      setup: null,
     };
     this.#threads.set("t-a11y", {
       ...EMPTY,
@@ -206,6 +228,66 @@ export class FakeBackend implements Backend {
     const approvals = this.#threads.get(id)?.approvals ?? [];
     this.patchThread(id, { approvals: approvals.filter((request) => request.id !== requestId) });
     this.#answers.get(requestId)?.(decision);
+  };
+
+  setStep(id: string, step: AgentAccount["step"], account: string | null = null) {
+    this.update({
+      accounts: this.#state.accounts.map((entry) =>
+        entry.providerId === id ? { ...entry, step, account } : entry,
+      ),
+    });
+  }
+
+  patchSetup(change: Partial<AgentSetup>) {
+    const { setup } = this.#state;
+    if (setup) this.update({ setup: { ...setup, ...change } });
+  }
+
+  openSetup: Backend["openSetup"] = async (providerId) => {
+    const empty = { message: null, percent: null, url: null, userCode: null, fields: [] };
+    this.update({ setup: { providerId, phase: "checking", methods: SIGN_IN_METHODS, ...empty } });
+    await this.#request("openSetup", providerId);
+    if (this.#state.accounts.find((entry) => entry.providerId === providerId)?.step === "off") {
+      this.setStep(providerId, "signed-out");
+    }
+    this.patchSetup({ phase: "idle" });
+  };
+
+  closeSetup = () => {
+    if (this.#state.setup === null) return;
+    this.calls.push(["closeSetup"]);
+    this.update({ setup: null });
+  };
+
+  installAgent: Backend["installAgent"] = async () => {
+    const id = this.#state.setup?.providerId ?? "";
+    this.patchSetup({ phase: "installing", percent: 40 });
+    await this.#request("installAgent", id);
+    this.setStep(id, "signed-out");
+    this.patchSetup({ phase: "idle", percent: null });
+  };
+
+  signIn: Backend["signIn"] = async (methodId, sameMachine) => {
+    this.patchSetup({ phase: "starting", message: null, url: null, userCode: null, fields: [] });
+    await this.#request("signIn", methodId, sameMachine);
+    this.patchSetup({
+      phase: "waiting",
+      ...(methodId === "key"
+        ? { fields: [{ name: "key", label: "API key", secret: true }] }
+        : { url: "https://example.com/sign-in", userCode: sameMachine ? null : "PIZZA-42" }),
+    });
+  };
+
+  answerSignIn: Backend["answerSignIn"] = async (values) => {
+    this.patchSetup({ phase: "verifying", fields: [] });
+    await this.#request("answerSignIn", values);
+    this.setStep(this.#state.setup?.providerId ?? "", "signed-in", "demo@example.com");
+    this.patchSetup({ phase: "succeeded" });
+  };
+
+  signOut: Backend["signOut"] = async (providerId) => {
+    await this.#request("signOut", providerId);
+    this.setStep(providerId, "signed-out");
   };
 
   dispose = async () => {

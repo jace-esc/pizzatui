@@ -72,6 +72,68 @@ export interface OpenThread {
   readonly model: ModelChoice | null;
 }
 
+/**
+ * Where an agent stands. `unsure` is one that cannot tell whether it is signed in until it is used,
+ * and `off` one that has not been turned on, so nothing else is known about it.
+ */
+export type AccountStep =
+  | "off"
+  | "checking"
+  | "install"
+  | "signed-out"
+  | "unsure"
+  | "signed-in"
+  | "unavailable";
+
+export interface AgentAccount {
+  readonly providerId: string;
+  /** Whose models it offers, such as "OpenAI". */
+  readonly name: string;
+  /** The program behind it, such as "Codex". */
+  readonly agent: string;
+  readonly step: AccountStep;
+  readonly account: string | null;
+  readonly message: string | null;
+  /** Said before an install that runs the vendor's own script. */
+  readonly installNote: string | null;
+}
+
+export interface SignInMethod {
+  readonly id: string;
+  readonly name: string;
+  readonly description: string | null;
+}
+
+export interface SignInField {
+  readonly name: string;
+  readonly label: string;
+  readonly secret: boolean;
+}
+
+/** The install and sign-in this client has under way for one agent. */
+export interface AgentSetup {
+  readonly providerId: string;
+  readonly phase:
+    | "idle"
+    | "checking"
+    | "installing"
+    | "starting"
+    | "waiting"
+    | "verifying"
+    | "succeeded"
+    | "failed";
+  readonly message: string | null;
+  /** How much of an install is downloaded, when known. */
+  readonly percent: number | null;
+  readonly methods: ReadonlyArray<SignInMethod>;
+  /** The page to open while waiting. */
+  readonly url: string | null;
+  /** To be typed on that page. */
+  readonly userCode: string | null;
+  /** To be typed here. */
+  readonly fields: ReadonlyArray<SignInField>;
+}
+
 export interface BackendState {
   readonly connection: ConnectionStatus;
   readonly projects: ReadonlyArray<ProjectSummary>;
@@ -79,6 +141,8 @@ export interface BackendState {
   readonly threads: ReadonlyArray<ThreadSummary>;
   readonly models: ReadonlyArray<ModelChoice>;
   readonly openThread: OpenThread | null;
+  readonly accounts: ReadonlyArray<AgentAccount>;
+  readonly setup: AgentSetup | null;
 }
 
 export type ApprovalDecision = "allow" | "allow-for-session" | "deny";
@@ -104,5 +168,14 @@ export interface Backend {
     requestId: string,
     decision: ApprovalDecision,
   ) => Promise<void>;
+  /** Starts setting up an agent, and turns it on if needed. What goes wrong shows in `setup`. */
+  readonly openSetup: (providerId: string) => Promise<void>;
+  /** Also cancels an install or sign-in that is still under way. */
+  readonly closeSetup: () => void;
+  readonly installAgent: () => Promise<void>;
+  /** `sameMachine`: the browser runs where the server does, so the page can report back to it. */
+  readonly signIn: (methodId: string, sameMachine: boolean) => Promise<void>;
+  readonly answerSignIn: (values: Readonly<Record<string, string>>) => Promise<void>;
+  readonly signOut: (providerId: string) => Promise<void>;
   readonly dispose: () => Promise<void>;
 }
