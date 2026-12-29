@@ -62,7 +62,7 @@ main() {
   done
   echo
   [ -n "$found" ] ||
-    echo "Then type /login in it to set up Claude, OpenAI, Grok or Gemini."
+    echo "No coding agent found. Type /login in pizzaTUI to set one up."
   case ":$PATH:" in
     *":$bin_dir:"*) echo "Ready. Open a project folder and run: pizza" ;;
     *) echo "Add $bin_dir to your PATH, then open a project folder and run: pizza" ;;
