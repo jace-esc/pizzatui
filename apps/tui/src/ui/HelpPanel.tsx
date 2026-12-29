@@ -10,6 +10,7 @@ const KEYS = [
   ["esc", "Interrupt or close a popup"],
   ["ctrl+o", "Show all tool output or less"],
   ["pgup pgdn, wheel", "Scroll"],
+  ["drag, double-click", "Copy the selected text"],
   ["ctrl+c", "Clear the input; twice to quit"],
 ] as const;
 

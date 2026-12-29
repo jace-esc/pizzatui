@@ -1,4 +1,5 @@
-import type { RGBA, ScrollBoxRenderable } from "@opentui/core";
+import { MouseButton, type RGBA, type ScrollBoxRenderable } from "@opentui/core";
+import { useRenderer } from "@opentui/react";
 import type { ReactNode, Ref } from "react";
 import type { TimelineItem } from "../backend/types.ts";
 import { AssistantMessage, Notice, Reasoning, UserMessage } from "./Messages.tsx";
@@ -49,6 +50,7 @@ export function Transcript(props: {
   children?: ReactNode;
 }) {
   const background = userBackground(useThemeMode());
+  const renderer = useRenderer();
   const hidden = props.showAll ? 0 : hiddenItems(props.items.length);
   return (
     <scrollbox
@@ -60,6 +62,19 @@ export function Transcript(props: {
       flexShrink={1}
       minHeight={1}
       contentOptions={{ paddingLeft: 1, paddingRight: 1 }}
+      // OpenTUI only starts a selection on text, but drags often start in a margin or a blank line.
+      onMouseDown={function (event) {
+        const bar = this.verticalScrollBar;
+        const row = this.getChildren()[0];
+        if (event.button !== MouseButton.LEFT || !row || renderer.getSelection()?.isDragging)
+          return;
+        if (bar.visible && event.x >= bar.x) return;
+        // The start is kept relative to a row, so it moves along when the transcript scrolls.
+        row.selectable = true;
+        renderer.startSelection(row, event.x, event.y);
+        // Otherwise the renderer clears the selection again.
+        event.preventDefault();
+      }}
       verticalScrollbarOptions={{
         trackOptions: { foregroundColor: color.muted, backgroundColor: "transparent" },
       }}

@@ -9,6 +9,7 @@ import {
 import { useRef, useState } from "react";
 import type { ApprovalDecision, Backend, ModelChoice } from "../backend/types.ts";
 import { ApprovalPrompt } from "./ApprovalPrompt.tsx";
+import { type CopyText, copyNotice, createCopyText, selectedText } from "./clipboard.ts";
 import type { Command, CommandName } from "./commands.ts";
 import { Composer } from "./Composer.tsx";
 import { errorText } from "./format.ts";
@@ -24,6 +25,9 @@ import { useBackendState } from "./useBackendState.ts";
 import { Working } from "./Working.tsx";
 
 const QUIT_WINDOW_MS = 2000;
+const COPY_NOTICE_MS = 2000;
+
+const systemCopyText = createCopyText();
 
 type View = { kind: "new" } | { kind: "starting" } | { kind: "thread"; id: string };
 type Overlay = { kind: Exclude<CommandName, "new" | "quit">; filter: string };
@@ -42,10 +46,12 @@ export function App({
   backend,
   cwd,
   onQuit,
+  copyText = systemCopyText,
 }: {
   backend: Backend;
   cwd: string;
   onQuit: () => void;
+  copyText?: CopyText;
 }) {
   const state = useBackendState(backend);
   const renderer = useRenderer();
@@ -260,8 +266,19 @@ export function App({
 
   // Mouse reporting takes the terminal's own selection away, so a finished drag copies instead.
   useSelectionHandler((selection) => {
-    const text = selection.getSelectedText();
-    if (text) renderer.copyToClipboardOSC52(text);
+    const text = selectedText(selection);
+    if (!text) return;
+    void copyText(text, (value) => renderer.copyToClipboardOSC52(value)).then((result) => {
+      const notice: Flash = {
+        level: result === "failed" ? "error" : "info",
+        text: copyNotice(result, text),
+      };
+      setFlash((shown) => (shown?.level === "error" ? shown : notice));
+      setTimeout(
+        () => setFlash((shown) => (shown === notice ? null : shown)),
+        COPY_NOTICE_MS,
+      ).unref();
+    });
   });
 
   const listRows = Math.max(3, Math.min(12, Math.floor(height / 2) - 4));

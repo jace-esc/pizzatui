@@ -1,6 +1,7 @@
 import type { KeyBinding, TextareaRenderable } from "@opentui/core";
 import { flushSync, useKeyboard } from "@opentui/react";
 import { type RefObject, useRef, useState } from "react";
+import { GUTTER_ID } from "./clipboard.ts";
 import { type Command, matchCommands, parseCommand } from "./commands.ts";
 import { color } from "./theme.ts";
 
@@ -111,7 +112,7 @@ export function Composer(props: {
         paddingLeft={1}
         paddingRight={1}
       >
-        <text fg={color.text} width={2} flexShrink={0}>
+        <text fg={color.text} id={GUTTER_ID} width={2} flexShrink={0}>
           {">"}
         </text>
         <textarea

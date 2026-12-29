@@ -1,6 +1,7 @@
 import { TextAttributes } from "@opentui/core";
 import { memo, useMemo } from "react";
 import type { TimelineItem } from "../backend/types.ts";
+import { DIFF_ID, GUTTER_ID } from "./clipboard.ts";
 import { type DiffLine, parseDiff } from "./diffLines.ts";
 import { sanitize, sanitizeLine } from "./sanitize.ts";
 import { color } from "./theme.ts";
@@ -33,7 +34,7 @@ export const ToolCall = memo(function ToolCall(props: {
   return (
     <box marginTop={1}>
       <box flexDirection="row">
-        <text fg={STATUS_COLOR[props.status]} width={2} flexShrink={0}>
+        <text fg={STATUS_COLOR[props.status]} id={GUTTER_ID} width={2} flexShrink={0}>
           ●
         </text>
         <text fg={color.text} flexGrow={1} flexShrink={1} {...wrap}>
@@ -90,7 +91,12 @@ function Diff(props: { diff: string; expanded: boolean }) {
       <text fg={color.muted}>
         <span fg={color.success}>{`+${added}`}</span> <span fg={color.error}>{`-${removed}`}</span>
       </text>
-      <text fg={color.muted} wrapMode={props.expanded ? "char" : "none"} truncate={!props.expanded}>
+      <text
+        id={DIFF_ID}
+        fg={color.muted}
+        wrapMode={props.expanded ? "char" : "none"}
+        truncate={!props.expanded}
+      >
         {shown.map((line, index) => {
           const { sign, fg } = DIFF_STYLE[line.kind];
           const text =
@@ -121,7 +127,7 @@ function hiddenLabel(count: number, expanded: boolean, earlier: boolean) {
 function Branch({ children }: { children: React.ReactNode }) {
   return (
     <box flexDirection="row" paddingLeft={2}>
-      <text fg={color.muted} width={3} flexShrink={0}>
+      <text fg={color.muted} id={GUTTER_ID} width={3} flexShrink={0}>
         ⎿
       </text>
       <box flexGrow={1} flexShrink={1}>

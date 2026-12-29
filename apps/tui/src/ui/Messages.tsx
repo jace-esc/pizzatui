@@ -1,5 +1,6 @@
 import { type RGBA, TextAttributes } from "@opentui/core";
 import { memo } from "react";
+import { GUTTER_ID } from "./clipboard.ts";
 import { sanitize } from "./sanitize.ts";
 import { color, useSyntaxStyle } from "./theme.ts";
 
@@ -12,7 +13,7 @@ export const UserMessage = memo(function UserMessage(props: {
 }) {
   return (
     <box flexDirection="row" marginTop={1} backgroundColor={props.background}>
-      <text fg={color.muted} width={2} flexShrink={0}>
+      <text fg={color.muted} id={GUTTER_ID} width={2} flexShrink={0}>
         {">"}
       </text>
       <text fg={props.pending ? color.muted : color.text} flexShrink={1} flexGrow={1}>
@@ -31,7 +32,7 @@ export const AssistantMessage = memo(function AssistantMessage(props: {
   if (!text.trim()) return null;
   return (
     <box flexDirection="row" marginTop={1}>
-      <text fg={color.text} width={2} flexShrink={0}>
+      <text fg={color.text} id={GUTTER_ID} width={2} flexShrink={0}>
         ●
       </text>
       <markdown
@@ -52,7 +53,7 @@ export const Reasoning = memo(function Reasoning(props: { text: string }) {
   if (!text) return null;
   return (
     <box flexDirection="row" marginTop={1}>
-      <text fg={color.muted} width={2} flexShrink={0}>
+      <text fg={color.muted} id={GUTTER_ID} width={2} flexShrink={0}>
         ∴
       </text>
       <text fg={color.muted} attributes={TextAttributes.ITALIC} flexGrow={1} flexShrink={1}>
@@ -66,7 +67,7 @@ export const Notice = memo(function Notice(props: { level: "info" | "error"; tex
   const tint = props.level === "error" ? color.error : color.muted;
   return (
     <box flexDirection="row" marginTop={1}>
-      <text fg={tint} width={2} flexShrink={0}>
+      <text fg={tint} id={GUTTER_ID} width={2} flexShrink={0}>
         {props.level === "error" ? "✗" : "·"}
       </text>
       <text fg={tint} flexGrow={1} flexShrink={1}>

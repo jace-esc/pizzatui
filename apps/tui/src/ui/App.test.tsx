@@ -1,8 +1,10 @@
 import { createTestRenderer } from "@opentui/core/testing";
 import { createRoot } from "@opentui/react";
 import { afterEach, expect, test } from "bun:test";
+import type { TimelineItem } from "../backend/types.ts";
 import { App } from "./App.tsx";
 import { QUIET_MS } from "./ApprovalPrompt.tsx";
+import type { CopyResult } from "./clipboard.ts";
 import { FakeBackend } from "./fakeBackend.ts";
 
 let cleanup: (() => Promise<void>) | undefined;
@@ -19,7 +21,16 @@ async function start(backend = new FakeBackend({ stepMs: 0 }), cwd = "/work/stor
     autoFocus: false,
   });
   let quits = 0;
-  createRoot(setup.renderer).render(<App backend={backend} cwd={cwd} onQuit={() => quits++} />);
+  // Never the real clipboard.
+  const copied: string[] = [];
+  const copy = { result: "copied" as CopyResult };
+  const copyText = async (text: string) => {
+    copied.push(text);
+    return copy.result;
+  };
+  createRoot(setup.renderer).render(
+    <App backend={backend} cwd={cwd} onQuit={() => quits++} copyText={copyText} />,
+  );
   cleanup = async () => {
     await backend.dispose();
     await setup.dispose();
@@ -43,7 +54,31 @@ async function start(backend = new FakeBackend({ stepMs: 0 }), cwd = "/work/stor
     setup.mockInput.pressEnter();
   };
   await shows("BunkerTUI");
-  return { backend, keys: setup.mockInput, screen, until, shows, send, quits: () => quits };
+  const find = async (text: string) => {
+    const rows = (await shows(text)).split("\n");
+    const y = rows.findIndex((row) => row.includes(text));
+    return { x: rows[y]?.indexOf(text) ?? 0, y };
+  };
+  /** Drags from the first character of one text to just after another. */
+  const drag = async (from: string, to: string, startX?: number) => {
+    const start = await find(from);
+    const end = await find(to);
+    await setup.mockMouse.drag(startX ?? start.x, start.y, end.x + to.length, end.y);
+  };
+  return {
+    backend,
+    keys: setup.mockInput,
+    mouse: setup.mockMouse,
+    screen,
+    until,
+    shows,
+    send,
+    find,
+    drag,
+    copied,
+    copy,
+    quits: () => quits,
+  };
 }
 
 const calls = (backend: FakeBackend, name: string) =>
@@ -259,4 +294,97 @@ test("ctrl+o shows and hides the whole tool output, and escape sequences never r
   expect(full).not.toMatch(/[\x00-\x09\x0b-\x1f\x7f-\x9f]/);
   app.keys.pressKey("o", { ctrl: true });
   await app.until((frame) => !frame.includes("l4 end"));
+});
+
+async function showItems(items: ReadonlyArray<TimelineItem>) {
+  const app = await start();
+  await app.send("/threads icon");
+  await app.shows("❯ Label");
+  app.keys.pressEnter();
+  await app.shows("Every icon button");
+  app.backend.patchThread("t-a11y", { items });
+  return app;
+}
+
+test("dragging copies the text without screen furniture, and wrapped lines stay whole", async () => {
+  const long = `A paragraph ${"with many words ".repeat(8)}that wraps.`;
+  const code = "function f() {\n  return 1;\n\n    // deep\n}";
+  const app = await showItems([
+    { kind: "user", id: "u", text: "Please\n  explain" },
+    {
+      kind: "assistant",
+      id: "a",
+      streaming: false,
+      text: `${long}\n\n- one\n  - nested\n\n\`\`\`\n${code.replace("1;", "1;   ")}\n\`\`\`\n\n| A | B |\n| - | - |\n| 1 | 2 |`,
+    },
+    {
+      kind: "tool",
+      id: "t",
+      name: "Edit",
+      summary: "x.ts",
+      status: "completed",
+      diff: "@@ -9,2 +9,2 @@\n if (a) {\n-  old();\n+  fresh();\n",
+    },
+  ]);
+  await app.shows("fresh();");
+  await app.drag("Please", "fresh();", 1);
+  expect(app.copied.pop()).toBe(
+    `Please\n  explain\n\n${long}\n\n- one\n  - nested\n\n${code}\n\nA\tB\n1\t2\n\n` +
+      "Edit(x.ts)\n   +1 -1\n    if (a) {\n   -  old();\n   +  fresh();",
+  );
+  await app.drag("return 1", "// deep");
+  expect(app.copied.pop()).toBe("return 1;\n\n    // deep");
+});
+
+test("a drag may start in the margin or on a blank line, and a click there copies nothing", async () => {
+  const app = await showItems([
+    { kind: "tool", id: "t", name: "Bash", summary: "ls", status: "completed", output: "one\ntwo" },
+    { kind: "assistant", id: "a", streaming: false, text: "First\n\nSecond" },
+  ]);
+  await app.drag("one", "two", 1);
+  expect(app.copied.pop()).toBe("one\ntwo");
+  const { x, y } = await app.find("First");
+  await app.mouse.drag(x + 20, y + 1, x + 6, y + 2);
+  expect(app.copied.pop()).toBe("Second");
+  await app.mouse.click(x + 20, y + 1);
+  await app.screen();
+  expect(app.copied).toEqual([]);
+});
+
+test("a click copies nothing, a double click copies a word, and the input box keeps the keyboard", async () => {
+  const app = await showItems([
+    { kind: "assistant", id: "a", streaming: false, text: "Some words here" },
+  ]);
+  const { x, y } = await app.find("words");
+  await app.mouse.click(x + 1, y);
+  await app.screen();
+  expect(app.copied).toEqual([]);
+  await app.mouse.click(x + 1, y);
+  await app.shows("Copied 5 characters");
+  expect(app.copied).toEqual(["words"]);
+  await app.keys.typeText("my draft");
+  await app.shows("│ > my draft");
+  await app.drag("my draft", "draft");
+  expect(app.copied.at(-1)).toBe("my draft");
+});
+
+test("the copy notice clears itself and never replaces an error", async () => {
+  const app = await showItems([
+    { kind: "assistant", id: "a", streaming: false, text: "Some words here" },
+  ]);
+  await app.drag("Some", "here");
+  await app.shows("Copied 15 characters");
+  await app.until((frame) => !frame.includes("Copied"));
+
+  app.copy.result = "sent";
+  await app.drag("Some", "here");
+  await app.shows("Sent to the terminal's clipboard");
+
+  app.backend.failNext = "The provider is not signed in.";
+  await app.send("hello");
+  await app.shows("The provider is not signed in.");
+  await app.drag("Some", "here");
+  await Bun.sleep(20);
+  expect(await app.screen()).toContain("The provider is not signed in.");
+  expect(app.copied).toHaveLength(3);
 });
