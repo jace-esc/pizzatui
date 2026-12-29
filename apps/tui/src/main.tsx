@@ -10,7 +10,7 @@ import { runApp } from "./ui/index.ts";
 
 const HELP = `BunkerTUI: an unofficial terminal client for T3 Code servers
 
-Usage: bunkertui [folder]
+Usage: bunker [folder]
 
 Uses your running T3 Code server, or starts one. Set T3CODE_HOME to use
 another T3 Code data folder.

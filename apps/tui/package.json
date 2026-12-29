@@ -5,7 +5,7 @@
   "description": "Unofficial terminal client for T3 Code servers",
   "license": "MIT",
   "bin": {
-    "bunkertui": "./src/main.tsx"
+    "bunker": "./src/main.tsx"
   },
   "type": "module",
   "scripts": {

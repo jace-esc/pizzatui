@@ -12,7 +12,8 @@ You need [Bun](https://bun.sh) 1.3.14 or later, Node.js with `npx`, and at least
 
 ```sh
 npx pnpm@12.26.0 install --filter 'bunkertui...' --ignore-scripts
-bun apps/tui/src/main.tsx [folder]
+bun apps/tui/src/main.tsx [folder]   # run from source
+./apps/tui/install.sh                # or install the `bunker` command
 ```
 
 BunkerTUI connects to your running T3 Code server. If none is running, it starts one that stays open after you quit, so agents can finish their work. Set `T3CODE_HOME` to use a different T3 Code data folder.

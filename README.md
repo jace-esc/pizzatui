@@ -19,8 +19,16 @@ You need [Bun](https://bun.sh) 1.3.14 or later, Node.js with `npx`, and a coding
 
 ```sh
 npx pnpm@12.26.0 install --filter 'bunkertui...' --ignore-scripts
-bun apps/tui/src/main.tsx ~/your-project
+./apps/tui/install.sh
 ```
+
+This installs one standalone program, `bunker`, in `~/.local/bin`. Then, from any project folder:
+
+```sh
+bunker
+```
+
+Run `install.sh` again after pulling updates.
 
 The first launch downloads and starts a T3 Code server if none is running. The server stays open after you quit, so agents can finish their work.
 
