@@ -4,7 +4,7 @@ export const COMMANDS = [
   { name: "model", description: "Choose the model", filter: true },
   { name: "project", description: "Choose the project", filter: true },
   { name: "help", description: "Show commands and keys" },
-  { name: "quit", description: "Leave prototui" },
+  { name: "quit", description: "Leave bunkertui" },
 ] as const;
 
 export type Command = (typeof COMMANDS)[number];

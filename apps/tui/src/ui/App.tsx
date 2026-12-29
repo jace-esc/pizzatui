@@ -281,7 +281,7 @@ export function App({
         {view.kind === "new" ? (
           <box marginTop={1}>
             <text fg={color.accent} attributes={TextAttributes.BOLD}>
-              prototui
+              BunkerTUI
             </text>
             <text fg={color.text}>
               {project

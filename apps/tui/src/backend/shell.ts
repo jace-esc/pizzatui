@@ -24,7 +24,7 @@ export interface Catalog {
 }
 
 // Only keys the presented shell, which this client never reads back.
-const ENVIRONMENT = EnvironmentId.make("prototui");
+const ENVIRONMENT = EnvironmentId.make("bunkertui");
 
 export const toProjects = (
   projects: ReadonlyArray<OrchestrationProjectShell>,

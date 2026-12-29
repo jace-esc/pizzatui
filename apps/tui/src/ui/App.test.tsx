@@ -42,7 +42,7 @@ async function start(backend = new FakeBackend({ stepMs: 0 }), cwd = "/work/stor
     await setup.mockInput.typeText(text);
     setup.mockInput.pressEnter();
   };
-  await shows("prototui");
+  await shows("BunkerTUI");
   return { backend, keys: setup.mockInput, screen, until, shows, send, quits: () => quits };
 }
 

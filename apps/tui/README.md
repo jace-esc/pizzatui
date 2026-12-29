@@ -1,8 +1,8 @@
-# prototui
+# BunkerTUI
 
 An unofficial terminal client for [T3 Code](https://github.com/pingdotgg/t3code) servers. It drives the coding agents you already have installed and signed in to, such as Claude Code and Codex, through your own T3 Code server. Threads you start here also show up in the T3 Code apps connected to that server.
 
-prototui is an unofficial fork based on the T3 Code source code. It is not affiliated with, endorsed by, or maintained by T3 Tools, Inc.
+BunkerTUI is an unofficial fork based on the T3 Code source code. It is not affiliated with, endorsed by, or maintained by T3 Tools, Inc.
 
 **Status:** early prototype.
 
@@ -11,11 +11,11 @@ prototui is an unofficial fork based on the T3 Code source code. It is not affil
 You need [Bun](https://bun.sh) 1.3.14 or later, Node.js with `npx`, and at least one supported coding agent.
 
 ```sh
-npx pnpm@12.26.0 install --filter 'prototui...' --ignore-scripts
+npx pnpm@12.26.0 install --filter 'bunkertui...' --ignore-scripts
 bun apps/tui/src/main.tsx [folder]
 ```
 
-prototui connects to your running T3 Code server. If none is running, it starts one that stays open after you quit, so agents can finish their work. Set `T3CODE_HOME` to use a different T3 Code data folder.
+BunkerTUI connects to your running T3 Code server. If none is running, it starts one that stays open after you quit, so agents can finish their work. Set `T3CODE_HOME` to use a different T3 Code data folder.
 
 ## License
 

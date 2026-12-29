@@ -8,9 +8,9 @@ import type { Backend, BackendState } from "./backend/types.ts";
 import { addProject, connectToServer } from "./server.ts";
 import { runApp } from "./ui/index.ts";
 
-const HELP = `prototui: an unofficial terminal client for T3 Code servers
+const HELP = `BunkerTUI: an unofficial terminal client for T3 Code servers
 
-Usage: prototui [folder]
+Usage: bunkertui [folder]
 
 Uses your running T3 Code server, or starts one. Set T3CODE_HOME to use
 another T3 Code data folder.
@@ -48,7 +48,7 @@ const main = async () => {
     return;
   }
   if (!process.stdin.isTTY || !process.stdout.isTTY) {
-    throw new Error("prototui needs an interactive terminal.");
+    throw new Error("BunkerTUI needs an interactive terminal.");
   }
   const cwd = fs.realpathSync(folder ?? process.cwd());
   const backend = createBackend(await connectToServer((text) => console.error(text)));

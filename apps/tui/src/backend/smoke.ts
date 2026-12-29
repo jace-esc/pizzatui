@@ -1,15 +1,15 @@
 /**
  * Drives the backend against a running server with a few short Haiku turns:
- * `PROTOTUI_ORIGIN=… PROTOTUI_TOKEN=… bun src/backend/smoke.ts [connect|turns]`.
- * `connect` spends no model usage. `PROTOTUI_PROJECT` picks a project by title.
+ * `BUNKERTUI_ORIGIN=… BUNKERTUI_TOKEN=… bun src/backend/smoke.ts [connect|turns]`.
+ * `connect` spends no model usage. `BUNKERTUI_PROJECT` picks a project by title.
  */
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
 import { createBackend, type BackendState, type TimelineItem } from "./index.ts";
 
-const { PROTOTUI_ORIGIN: origin, PROTOTUI_TOKEN: token, PROTOTUI_PROJECT: wanted } = process.env;
-if (!origin || !token) throw new Error("Set PROTOTUI_ORIGIN and PROTOTUI_TOKEN.");
+const { BUNKERTUI_ORIGIN: origin, BUNKERTUI_TOKEN: token, BUNKERTUI_PROJECT: wanted } = process.env;
+if (!origin || !token) throw new Error("Set BUNKERTUI_ORIGIN and BUNKERTUI_TOKEN.");
 
 const startedAt = performance.now();
 const log = (text: string) =>

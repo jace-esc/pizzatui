@@ -16,7 +16,7 @@ export interface ServerAccess {
 const baseDir = path.resolve(process.env.T3CODE_HOME || path.join(os.homedir(), ".t3"));
 const stateDir = path.join(
   process.env.XDG_STATE_HOME || path.join(os.homedir(), ".local", "state"),
-  "prototui",
+  "bunkertui",
 );
 const sessionsPath = path.join(stateDir, "sessions.json");
 
@@ -109,7 +109,7 @@ const getToken = async (origin: string): Promise<string> => {
   if (typeof saved === "string" && (await isAuthenticated(origin, saved))) return saved;
   const token = await runT3([
     ...["auth", "session", "issue", "--base-dir", baseDir],
-    ...["--ttl", `${SESSION_DAYS}d`, "--label", "prototui", "--token-only"],
+    ...["--ttl", `${SESSION_DAYS}d`, "--label", "bunkertui", "--token-only"],
   ]);
   fs.mkdirSync(stateDir, { recursive: true, mode: 0o700 });
   const temporary = `${sessionsPath}.${process.pid}`;
