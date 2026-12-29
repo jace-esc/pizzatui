@@ -3,6 +3,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as readline from "node:readline/promises";
 
+import packageJson from "../package.json" with { type: "json" };
 import { createBackend } from "./backend/index.ts";
 import type { Backend, BackendState } from "./backend/types.ts";
 import { addProject, connectToServer } from "./server.ts";
@@ -45,6 +46,10 @@ const main = async () => {
   const [folder] = process.argv.slice(2);
   if (folder === "--help" || folder === "-h") {
     console.log(HELP);
+    return;
+  }
+  if (folder === "--version" || folder === "-v") {
+    console.log(packageJson.version);
     return;
   }
   if (!process.stdin.isTTY || !process.stdout.isTTY) {

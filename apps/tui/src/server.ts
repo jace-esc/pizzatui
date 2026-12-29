@@ -21,8 +21,13 @@ const stateDir = path.join(
 const sessionsPath = path.join(stateDir, "sessions.json");
 
 const t3Command = (args: ReadonlyArray<string>): [string, Array<string>] => {
-  const installed = Bun.which("t3");
-  return installed ? [installed, [...args]] : ["npx", ["--yes", `t3@${T3_VERSION}`, ...args]];
+  // The installer puts t3 in ~/.local/bin, which an already open shell may not have on its PATH.
+  const installed = Bun.which("t3") ?? Bun.which(path.join(os.homedir(), ".local", "bin", "t3"));
+  if (installed) return [installed, [...args]];
+  if (Bun.which("npx")) return ["npx", ["--yes", `t3@${T3_VERSION}`, ...args]];
+  throw new Error(
+    "BunkerTUI needs the T3 Code server. Install it with: curl -fsSL https://t3.codes/install.sh | sh",
+  );
 };
 
 const runT3 = (args: ReadonlyArray<string>): Promise<string> =>

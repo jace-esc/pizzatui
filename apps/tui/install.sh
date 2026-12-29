@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds BunkerTUI as one standalone program and installs it as `bunker`.
+# Builds BunkerTUI from this checkout and installs it as `bunker`.
 set -eu
 cd "$(dirname "$0")"
 bin_dir="${BUNKER_BIN_DIR:-$HOME/.local/bin}"
@@ -11,12 +11,7 @@ fi
 mkdir -p "$bin_dir"
 temporary="$bin_dir/.bunker.$$"
 trap 'rm -f "$temporary"' EXIT
-# Autoloading is off so that a project's .env or bunfig.toml cannot change how bunker runs.
-bun build --compile --minify \
-  --no-compile-autoload-dotenv --no-compile-autoload-bunfig \
-  --define process.env.NODE_ENV='"production"' \
-  --external '@opentui/core-*-musl' \
-  src/main.tsx --outfile "$temporary"
+./build.sh "$temporary"
 # A rename also works while an older bunker is still running.
 mv "$temporary" "$target"
 echo "Installed $target"
