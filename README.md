@@ -13,24 +13,34 @@ An unofficial, full-screen terminal client for [T3 Code](https://github.com/ping
 - Asks before an agent runs commands or changes files in new conversations.
 - Reopens earlier conversations with `/threads` and switches models with `/model`.
 
-## Run it
+## Install
 
-You need [Bun](https://bun.sh) 1.3.14 or later, Node.js with `npx`, and a coding agent such as Claude Code. From the root of this repository:
+On 64-bit Intel or AMD Linux:
 
 ```sh
-npx pnpm@12.26.0 install --filter 'bunkertui...' --ignore-scripts
-./apps/tui/install.sh
+curl -fsSL https://raw.githubusercontent.com/jace-esc/bunkertui/bunkertui/install.sh | sh
 ```
 
-This installs one standalone program, `bunker`, in `~/.local/bin`. Then, from any project folder:
+This installs the `bunker` command and, if you don't have it, the official T3 Code server. You also need a coding agent that you have signed in to, such as [Claude Code](https://claude.com/claude-code).
+
+Then, from any project folder:
 
 ```sh
 bunker
 ```
 
-Run `install.sh` again after pulling updates.
+BunkerTUI uses your running T3 Code server, or starts one. The server stays open after you quit, so agents can finish their work. To update, run the install command again.
 
-The first launch downloads and starts a T3 Code server if none is running. The server stays open after you quit, so agents can finish their work.
+## Build from source
+
+You need [Bun](https://bun.sh) 1.3.14 or later and Node.js with `npx`.
+
+```sh
+git clone --depth 1 https://github.com/jace-esc/bunkertui.git
+cd bunkertui
+npx pnpm@12.26.0 install --filter 'bunkertui...' --ignore-scripts
+./apps/tui/install.sh
+```
 
 To try the interface with a simulated agent:
 
