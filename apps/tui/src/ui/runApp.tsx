@@ -22,7 +22,11 @@ class CrashBoundary extends Component<{ onCrash: (error: unknown) => void; child
  * Takes over the terminal until the user quits or a signal ends the app. The terminal is restored
  * before the promise settles; it rejects when the app crashed. The caller still owns the backend.
  */
-export async function runApp(options: { backend: Backend; cwd: string }): Promise<void> {
+export async function runApp(options: {
+  backend: Backend;
+  cwd: string;
+  welcomeTurn?: number;
+}): Promise<void> {
   let crash: { error: unknown } | undefined;
   const renderer = await createCliRenderer({
     exitOnCtrlC: false,
@@ -39,7 +43,12 @@ export async function runApp(options: { backend: Backend; cwd: string }): Promis
   try {
     createRoot(renderer).render(
       <CrashBoundary onCrash={onCrash}>
-        <App backend={options.backend} cwd={options.cwd} onQuit={() => renderer.destroy()} />
+        <App
+          backend={options.backend}
+          cwd={options.cwd}
+          welcomeTurn={options.welcomeTurn ?? 0}
+          onQuit={() => renderer.destroy()}
+        />
       </CrashBoundary>,
     );
     await renderer.closed;

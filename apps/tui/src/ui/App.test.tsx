@@ -53,7 +53,7 @@ async function start(backend = new FakeBackend({ stepMs: 0 }), cwd = "/work/stor
     await setup.mockInput.typeText(text);
     setup.mockInput.pressEnter();
   };
-  await shows("BunkerTUI");
+  await shows("pizzaTUI");
   const find = async (text: string) => {
     const rows = (await shows(text)).split("\n");
     const y = rows.findIndex((row) => row.includes(text));

@@ -1,15 +1,15 @@
 /**
  * Drives the backend against a running server with a few short Haiku turns:
- * `BUNKERTUI_ORIGIN=… BUNKERTUI_TOKEN=… bun src/backend/smoke.ts [connect|turns]`.
- * `connect` spends no model usage. `BUNKERTUI_PROJECT` picks a project by title.
+ * `PIZZATUI_ORIGIN=… PIZZATUI_TOKEN=… bun src/backend/smoke.ts [connect|turns]`.
+ * `connect` spends no model usage. `PIZZATUI_PROJECT` picks a project by title.
  */
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
 import { createBackend, type BackendState, type TimelineItem } from "./index.ts";
 
-const { BUNKERTUI_ORIGIN: origin, BUNKERTUI_TOKEN: token, BUNKERTUI_PROJECT: wanted } = process.env;
-if (!origin || !token) throw new Error("Set BUNKERTUI_ORIGIN and BUNKERTUI_TOKEN.");
+const { PIZZATUI_ORIGIN: origin, PIZZATUI_TOKEN: token, PIZZATUI_PROJECT: wanted } = process.env;
+if (!origin || !token) throw new Error("Set PIZZATUI_ORIGIN and PIZZATUI_TOKEN.");
 
 const startedAt = performance.now();
 const log = (text: string) =>

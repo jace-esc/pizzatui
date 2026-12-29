@@ -1,4 +1,4 @@
-# BunkerTUI
+# pizzaTUI
 
 An unofficial, full-screen terminal client for [T3 Code](https://github.com/pingdotgg/t3code) servers. Chat with the coding agents you already have installed and signed in to, without leaving your terminal.
 
@@ -18,27 +18,27 @@ An unofficial, full-screen terminal client for [T3 Code](https://github.com/ping
 On 64-bit Intel or AMD Linux:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/jace-esc/bunkertui/bunkertui/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/jace-esc/pizzatui/pizzatui/install.sh | sh
 ```
 
-This installs the `bunker` command and, if you don't have it, the official T3 Code server. You also need a coding agent that you have signed in to, such as [Claude Code](https://claude.com/claude-code).
+This installs the `pizza` command and, if you don't have it, the official T3 Code server. You also need a coding agent that you have signed in to, such as [Claude Code](https://claude.com/claude-code).
 
 Then, from any project folder:
 
 ```sh
-bunker
+pizza
 ```
 
-BunkerTUI uses your running T3 Code server, or starts one. The server stays open after you quit, so agents can finish their work. To update, run the install command again.
+pizzaTUI uses your running T3 Code server, or starts one. The server stays open after you quit, so agents can finish their work. To update, run the install command again.
 
 ## Build from source
 
 You need [Bun](https://bun.sh) 1.3.14 or later and Node.js with `npx`.
 
 ```sh
-git clone --depth 1 https://github.com/jace-esc/bunkertui.git
-cd bunkertui
-npx pnpm@12.26.0 install --filter 'bunkertui...' --ignore-scripts
+git clone --depth 1 https://github.com/jace-esc/pizzatui.git
+cd pizzatui
+npx pnpm@12.26.0 install --filter 'pizzatui...' --ignore-scripts
 ./apps/tui/install.sh
 ```
 

@@ -16,7 +16,7 @@ export interface ServerAccess {
 const baseDir = path.resolve(process.env.T3CODE_HOME || path.join(os.homedir(), ".t3"));
 const stateDir = path.join(
   process.env.XDG_STATE_HOME || path.join(os.homedir(), ".local", "state"),
-  "bunkertui",
+  "pizzatui",
 );
 const sessionsPath = path.join(stateDir, "sessions.json");
 
@@ -26,7 +26,7 @@ const t3Command = (args: ReadonlyArray<string>): [string, Array<string>] => {
   if (installed) return [installed, [...args]];
   if (Bun.which("npx")) return ["npx", ["--yes", `t3@${T3_VERSION}`, ...args]];
   throw new Error(
-    "BunkerTUI needs the T3 Code server. Install it with: curl -fsSL https://t3.codes/install.sh | sh",
+    "pizzaTUI needs the T3 Code server. Install it with: curl -fsSL https://t3.codes/install.sh | sh",
   );
 };
 
@@ -34,7 +34,10 @@ const runT3 = (args: ReadonlyArray<string>): Promise<string> =>
   new Promise((resolve, reject) => {
     const [command, commandArgs] = t3Command(args);
     // Outside the project, so its package.json and .npmrc cannot redirect npx.
-    const child = spawn(command, commandArgs, { cwd: os.homedir(), stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(command, commandArgs, {
+      cwd: os.homedir(),
+      stdio: ["ignore", "pipe", "pipe"],
+    });
     let stdout = "";
     let stderr = "";
     child.stdout.on("data", (chunk) => (stdout += chunk));
@@ -43,7 +46,9 @@ const runT3 = (args: ReadonlyArray<string>): Promise<string> =>
     child.on("close", (code) =>
       code === 0
         ? resolve(stdout.trim())
-        : reject(new Error(`t3 ${args.slice(0, 3).join(" ")} failed: ${(stderr || stdout).trim()}`)),
+        : reject(
+            new Error(`t3 ${args.slice(0, 3).join(" ")} failed: ${(stderr || stdout).trim()}`),
+          ),
     );
   });
 
@@ -114,7 +119,7 @@ const getToken = async (origin: string): Promise<string> => {
   if (typeof saved === "string" && (await isAuthenticated(origin, saved))) return saved;
   const token = await runT3([
     ...["auth", "session", "issue", "--base-dir", baseDir],
-    ...["--ttl", `${SESSION_DAYS}d`, "--label", "bunkertui", "--token-only"],
+    ...["--ttl", `${SESSION_DAYS}d`, "--label", "pizzatui", "--token-only"],
   ]);
   fs.mkdirSync(stateDir, { recursive: true, mode: 0o700 });
   const temporary = `${sessionsPath}.${process.pid}`;
@@ -123,7 +128,9 @@ const getToken = async (origin: string): Promise<string> => {
   return token;
 };
 
-export const connectToServer = async (onProgress: (text: string) => void): Promise<ServerAccess> => {
+export const connectToServer = async (
+  onProgress: (text: string) => void,
+): Promise<ServerAccess> => {
   let origin = await findServer();
   if (!origin) {
     onProgress("Starting the T3 Code server…");
@@ -134,3 +141,17 @@ export const connectToServer = async (onProgress: (text: string) => void): Promi
 
 export const addProject = (directory: string): Promise<string> =>
   runT3(["project", "add", directory, "--base-dir", baseDir]);
+
+/** Counts launches, so that each one shows another opening picture. */
+export const nextWelcomeTurn = (): number => {
+  const file = path.join(stateDir, "launches.json");
+  const { count } = readJson(file);
+  const turn = typeof count === "number" && Number.isSafeInteger(count) && count >= 0 ? count : 0;
+  try {
+    fs.mkdirSync(stateDir, { recursive: true, mode: 0o700 });
+    fs.writeFileSync(file, JSON.stringify({ count: turn + 1 }));
+  } catch {
+    // Without the count the same picture shows again, which is no reason to stop.
+  }
+  return turn;
+};

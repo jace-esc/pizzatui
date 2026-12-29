@@ -51,7 +51,12 @@ export type TimelineItem =
       /** Unified diff, when the tool changed files. */
       readonly diff?: string;
     }
-  | { readonly kind: "notice"; readonly id: string; readonly level: "info" | "error"; readonly text: string };
+  | {
+      readonly kind: "notice";
+      readonly id: string;
+      readonly level: "info" | "error";
+      readonly text: string;
+    };
 
 export interface ApprovalRequest {
   readonly id: string;

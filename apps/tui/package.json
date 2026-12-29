@@ -1,11 +1,11 @@
 {
-  "name": "bunkertui",
-  "version": "0.1.0",
+  "name": "pizzatui",
+  "version": "0.2.0",
   "private": true,
   "description": "Unofficial terminal client for T3 Code servers",
   "license": "MIT",
   "bin": {
-    "bunker": "./src/main.tsx"
+    "pizza": "./src/main.tsx"
   },
   "type": "module",
   "scripts": {

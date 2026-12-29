@@ -1,4 +1,4 @@
-import { type ScrollBoxRenderable, TextAttributes, type TextareaRenderable } from "@opentui/core";
+import type { ScrollBoxRenderable, TextareaRenderable } from "@opentui/core";
 import {
   flushSync,
   useKeyboard,
@@ -7,7 +7,7 @@ import {
   useTerminalDimensions,
 } from "@opentui/react";
 import { useRef, useState } from "react";
-import type { ApprovalDecision, Backend, ModelChoice } from "../backend/types.ts";
+import type { ApprovalDecision, Backend, ModelChoice, ThreadSummary } from "../backend/types.ts";
 import { ApprovalPrompt } from "./ApprovalPrompt.tsx";
 import { type CopyText, copyNotice, createCopyText, selectedText } from "./clipboard.ts";
 import type { Command, CommandName } from "./commands.ts";
@@ -17,11 +17,12 @@ import { HelpPanel } from "./HelpPanel.tsx";
 import { Picker } from "./Picker.tsx";
 import { modelRows, projectRows, threadRows } from "./pickerRows.ts";
 import { projectForPath } from "./projects.ts";
-import { sanitize, sanitizeLine } from "./sanitize.ts";
+import { sanitize } from "./sanitize.ts";
 import { StatusLine } from "./StatusLine.tsx";
 import { color } from "./theme.ts";
 import { hiddenItems, Transcript } from "./Transcript.tsx";
 import { useBackendState } from "./useBackendState.ts";
+import { Welcome } from "./Welcome.tsx";
 import { Working } from "./Working.tsx";
 
 const QUIT_WINDOW_MS = 2000;
@@ -47,11 +48,13 @@ export function App({
   cwd,
   onQuit,
   copyText = systemCopyText,
+  welcomeTurn = 0,
 }: {
   backend: Backend;
   cwd: string;
   onQuit: () => void;
   copyText?: CopyText;
+  welcomeTurn?: number;
 }) {
   const state = useBackendState(backend);
   const renderer = useRenderer();
@@ -124,6 +127,11 @@ export function App({
     setVisit((count) => count + 1);
     setShowAll(false);
     setView(next);
+  };
+
+  const openThread = (picked: ThreadSummary) => {
+    setPickedProjectId(picked.projectId);
+    goTo({ kind: "thread", id: picked.id });
   };
 
   const deliver = async (text: string, request: () => Promise<void>) => {
@@ -296,19 +304,17 @@ export function App({
         scrollRef={scroll}
       >
         {view.kind === "new" ? (
-          <box marginTop={1}>
-            <text fg={color.accent} attributes={TextAttributes.BOLD}>
-              BunkerTUI
-            </text>
-            <text fg={color.text}>
-              {project
-                ? sanitizeLine(project.title)
-                : connection.phase === "connecting"
-                  ? "Connecting…"
-                  : "No project chosen"}
-            </text>
-            <text fg={color.muted}>{sanitizeLine(project?.path ?? cwd)}</text>
-          </box>
+          <Welcome
+            turn={welcomeTurn}
+            width={width}
+            height={height}
+            project={project}
+            status={connection.phase === "connecting" ? "Connecting…" : "No project chosen"}
+            cwd={cwd}
+            model={model}
+            threads={threads}
+            onOpen={openThread}
+          />
         ) : null}
         {threadLoading ? (
           <text fg={color.muted} marginTop={1}>
@@ -366,8 +372,7 @@ export function App({
           onClose={closePanel}
           rows={threadRows(threads, projects, project?.id ?? null, (picked) => {
             closePanel();
-            setPickedProjectId(picked.projectId);
-            goTo({ kind: "thread", id: picked.id });
+            openThread(picked);
           })}
         />
       ) : null}

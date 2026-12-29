@@ -8,7 +8,7 @@ import { copyNotice, createCopyText } from "./clipboard.ts";
 let bin = "";
 let osc52: string[] = [];
 beforeEach(() => {
-  bin = mkdtempSync(join(tmpdir(), "bunker-clip-"));
+  bin = mkdtempSync(join(tmpdir(), "pizza-clip-"));
   osc52 = [];
 });
 afterEach(() => rmSync(bin, { recursive: true, force: true }));

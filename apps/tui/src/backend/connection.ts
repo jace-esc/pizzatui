@@ -21,7 +21,7 @@ const makeClient = RpcClient.make(WsRpcGroup);
 export type Client = Effect.Success<typeof makeClient>;
 
 /** Opens one socket, which lives in the caller's scope and never reopens itself. */
-export const openSession = Effect.fn("bunkertui.openSession")(function* (
+export const openSession = Effect.fn("pizzatui.openSession")(function* (
   origin: string,
   token: string,
 ) {

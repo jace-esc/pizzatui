@@ -6,12 +6,12 @@ import * as readline from "node:readline/promises";
 import packageJson from "../package.json" with { type: "json" };
 import { createBackend } from "./backend/index.ts";
 import type { Backend, BackendState } from "./backend/types.ts";
-import { addProject, connectToServer } from "./server.ts";
+import { addProject, connectToServer, nextWelcomeTurn } from "./server.ts";
 import { runApp } from "./ui/index.ts";
 
-const HELP = `BunkerTUI: an unofficial terminal client for T3 Code servers
+const HELP = `pizzaTUI: an unofficial terminal client for T3 Code servers
 
-Usage: bunker [folder]
+Usage: pizza [folder]
 
 Uses your running T3 Code server, or starts one. Set T3CODE_HOME to use
 another T3 Code data folder.
@@ -53,7 +53,7 @@ const main = async () => {
     return;
   }
   if (!process.stdin.isTTY || !process.stdout.isTTY) {
-    throw new Error("BunkerTUI needs an interactive terminal.");
+    throw new Error("pizzaTUI needs an interactive terminal.");
   }
   const cwd = fs.realpathSync(folder ?? process.cwd());
   const backend = createBackend(await connectToServer((text) => console.error(text)));
@@ -61,7 +61,9 @@ const main = async () => {
     if (!(await waitForState(backend, (state) => state.connection.phase === "connected"))) {
       const { connection } = backend.getState();
       throw new Error(
-        connection.phase === "disconnected" ? connection.reason : "The server did not answer in time.",
+        connection.phase === "disconnected"
+          ? connection.reason
+          : "The server did not answer in time.",
       );
     }
     const hasProject = (state: BackendState) =>
@@ -75,7 +77,7 @@ const main = async () => {
         await waitForState(backend, hasProject);
       }
     }
-    await runApp({ backend, cwd });
+    await runApp({ backend, cwd, welcomeTurn: nextWelcomeTurn() });
   } finally {
     await backend.dispose();
   }
